@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "S2ScKtb3v1yD56oKEiuyTDXtvbn206rrBeElnFu1nyKPeNmqnQJ49Np59deua7r4rJApcpD02R4fdk+5/0qmng==",
+  "success": true,
+  "projectFilePath": "C:\\Users\\vincentkok\\OneDrive - Microsoft\\Deliveries\\Copilot\\GH-300\\Demo\\100502\\AzureSpeechApp\\AzureSpeechApp.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\vincentkok\\.nuget\\packages\\microsoft.cognitiveservices.speech\\1.42.0\\microsoft.cognitiveservices.speech.1.42.0.nupkg.sha512"
+  ],
+  "logs": []
+}

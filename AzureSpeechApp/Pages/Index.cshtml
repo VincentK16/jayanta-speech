@@ -1,0 +1,153 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Azure AI Speech Voice Studio";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Configuration</h5>
+                    <form method="post">
+                        <div class="mb-3">
+                            <label for="VoiceLocales" class="form-label">Filter voices by locale</label>
+                            <input type="text" class="form-control" id="VoiceLocales" name="VoiceLocales" value="@Model.VoiceLocales" />
+                            <small class="form-text text-muted">Use BCP-47 locales separated by commas (e.g., en-US,hi-IN)</small>
+                        </div>
+                        <button type="submit" asp-page-handler="Get" class="btn btn-secondary btn-sm w-100">Refresh Voices</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <h1>Azure AI Speech Voice Studio</h1>
+                    <p>Enter text, choose an Azure AI Speech voice, and generate audio directly in the browser.</p>
+                </div>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger" role="alert">
+                    @foreach (var item in ViewData.ModelState)
+                    {
+                        @foreach (var error in item.Value.Errors)
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    }
+                </div>
+            }
+
+            <form method="post" asp-page-handler="GenerateSpeech">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="SelectedVoice" class="form-label">Voice</label>
+                        <select class="form-select" id="SelectedVoice" name="SelectedVoice" required>
+                            @foreach (var voice in Model.AvailableVoices)
+                            {
+                                <option value="@voice.ShortName" selected="@(voice.ShortName == Model.SelectedVoice)">
+                                    @voice.FormattedLabel
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mt-4">
+                            <small class="text-muted">Short name: <strong>@(Model.AvailableVoices.FirstOrDefault(v => v.ShortName == Model.SelectedVoice)?.ShortName ?? "N/A")</strong></small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mt-4">
+                            <small class="text-muted">Locale: <strong>@(Model.AvailableVoices.FirstOrDefault(v => v.ShortName == Model.SelectedVoice)?.Locale ?? "N/A")</strong></small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="InputText" class="form-label">Text to speak</label>
+                    <textarea class="form-control" id="InputText" name="InputText" rows="5" maxlength="5000" required>@Model.InputText</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="EnableTranslations" name="EnableTranslations" value="true" checked="@Model.EnableTranslations" />
+                        <label class="form-check-label" for="EnableTranslations">
+                            Show translation variations
+                        </label>
+                        <small class="form-text text-muted d-block">Uses Azure AI Translator to show your text in multiple languages for speech synthesis.</small>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">Generate speech</button>
+            </form>
+
+            @if (Model.EnableTranslations && Model.Translations.Any())
+            {
+                <div class="mt-4">
+                    <h4>Translation Variations</h4>
+                    <div class="mb-3">
+                        <label for="SelectedTranslationLanguage" class="form-label">Choose which translation to synthesize:</label>
+                        <div>
+                            @foreach (var lang in Model.GetLanguageNames())
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="SelectedTranslationLanguage" id="lang_@lang.Key" value="@lang.Key" 
+                                           checked="@(lang.Key == Model.SelectedTranslationLanguage)" />
+                                    <label class="form-check-label" for="lang_@lang.Key">
+                                        @lang.Value
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        @foreach (var translation in Model.Translations)
+                        {
+                            var langName = Model.GetLanguageNames().ContainsKey(translation.Key) 
+                                ? Model.GetLanguageNames()[translation.Key] 
+                                : translation.Key;
+
+                            <div class="col-md-6 mb-3">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6>@langName</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="card-text">@translation.Value</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.ShowAudio && Model.GeneratedAudio != null)
+            {
+                <div class="mt-4">
+                    <h4>Generated Audio</h4>
+                    <div class="alert alert-success">Audio generated successfully!</div>
+                    
+                    <audio controls class="w-100" style="max-width: 500px;">
+                        <source src="data:audio/wav;base64,@Convert.ToBase64String(Model.GeneratedAudio)" type="audio/wav" />
+                        Your browser does not support the audio element.
+                    </audio>
+
+                    <div class="mt-2">
+                        <a href="data:audio/wav;base64,@Convert.ToBase64String(Model.GeneratedAudio)" 
+                           download="speech.wav" class="btn btn-secondary">
+                            Download WAV
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<input type="hidden" name="EnableTranslations" value="false" />
